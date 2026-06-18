@@ -1,0 +1,251 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}ДЕМО СТРОЙ{% endblock %}</title>
+    <link rel="icon" type="image/x-icon" href="{% static 'favicon.ico' %}">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Calibri', 'Segoe UI', sans-serif;
+            background-color: #FFFFFF;
+            color: #333333;
+            min-height: 100vh;
+        }
+
+        /* ── Шапка ── */
+        .header {
+            background-color: #DAA520;
+            padding: 10px 30px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+            min-height: 70px;
+        }
+
+        .header-left { display: flex; align-items: center; gap: 15px; }
+
+        .logo { height: 50px; width: auto; }
+
+        .company-name {
+            font-size: 22px;
+            font-weight: bold;
+            color: #B8860B;
+            letter-spacing: 1px;
+        }
+
+        .header-right { display: flex; align-items: center; gap: 15px; }
+
+        .user-info {
+            font-size: 15px;
+            color: #FFFFFF;
+            font-weight: 600;
+            background-color: #B8860B;
+            padding: 6px 16px;
+            border-radius: 4px;
+        }
+
+        .logout-btn {
+            color: #FFFFFF;
+            text-decoration: none;
+            font-size: 14px;
+            padding: 6px 14px;
+            border: 1px solid #FFFFFF;
+            border-radius: 4px;
+            transition: background-color 0.2s;
+        }
+
+        .logout-btn:hover {
+            background-color: #FFFFFF;
+            color: #B8860B;
+        }
+
+        /* ── Навигация ── */
+        .nav-bar {
+            background-color: #B8860B;
+            padding: 0 30px;
+            display: flex;
+            gap: 0;
+            flex-wrap: wrap;
+        }
+
+        .nav-bar a {
+            color: #FFFFFF;
+            text-decoration: none;
+            padding: 10px 20px;
+            font-size: 14px;
+            transition: background-color 0.2s;
+        }
+
+        .nav-bar a:hover,
+        .nav-bar a.active {
+            background-color: rgba(255,255,255,0.2);
+        }
+
+        /* ── Всплывающие сообщения (ошибка / предупреждение / успех / инфо) ── */
+        .messages-container {
+            padding: 12px 30px 0;
+        }
+
+        .flash-msg {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 12px 18px;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            font-size: 14px;
+            line-height: 1.5;
+            border-left: 5px solid;
+        }
+
+        .flash-msg .flash-icon {
+            font-size: 22px;
+            flex-shrink: 0;
+            line-height: 1;
+            margin-top: 1px;
+        }
+
+        .flash-msg .flash-text { flex: 1; }
+
+        /* Типы сообщений */
+        .flash-error {
+            background-color: #FDE8E8;
+            color: #7B1F1F;
+            border-color: #CC0000;
+        }
+
+        .flash-warning {
+            background-color: #FFF4E0;
+            color: #6B4000;
+            border-color: #E6A800;
+        }
+
+        .flash-success {
+            background-color: #E8F8E8;
+            color: #1A5C1A;
+            border-color: #28A745;
+        }
+
+        .flash-info {
+            background-color: #E8F0FE;
+            color: #0D4070;
+            border-color: #0066CC;
+        }
+
+        /* ── Основной контент ── */
+        .main-content {
+            padding: 25px 30px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* ── Подвал ── */
+        .footer {
+            background-color: #DAA520;
+            text-align: center;
+            padding: 12px;
+            font-size: 13px;
+            color: #FFFFFF;
+            margin-top: 30px;
+        }
+
+        /* ── Кнопка «Назад» ── */
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            color: #B8860B;
+            text-decoration: none;
+            font-size: 14px;
+            margin-bottom: 15px;
+            padding: 5px 12px;
+            border: 1px solid #DAA520;
+            border-radius: 4px;
+            transition: background-color 0.2s;
+        }
+
+        .back-link:hover {
+            background-color: #FFF8DC;
+        }
+
+        {% block extra_css %}{% endblock %}
+    </style>
+    {% block head %}{% endblock %}
+</head>
+<body>
+
+    <!-- Шапка -->
+    <div class="header">
+        <div class="header-left">
+            <img src="{% static 'logo.png' %}" alt="Логотип" class="logo">
+            <span class="company-name">ДЕМО СТРОЙ</span>
+        </div>
+        <div class="header-right">
+            {% if user_display %}
+                <span class="user-info">{{ user_display }}</span>
+            {% endif %}
+            {% if user.is_authenticated %}
+                <a href="/logout/" class="logout-btn">Выход</a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Навигация -->
+    {% if user.is_authenticated %}
+    <div class="nav-bar">
+        <a href="/products/">Товары</a>
+        {% if role_id == 1 %}
+        <a href="/products/create/" onclick="window.open('/products/create/','productForm','width=720,height=820,scrollbars=yes,resizable=yes');return false;">Добавить товар</a>
+        {% endif %}
+        {% if role_id == 1 or role_id == 2 %}
+        <a href="/orders/">Заказы</a>
+        {% endif %}
+        {% if role_id == 1 %}
+        <a href="/orders/create/">Создать заказ</a>
+        <a href="/admin/" target="_blank">Админ-панель</a>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- Всплывающие сообщения -->
+    {% if messages %}
+    <div class="messages-container">
+        {% for message in messages %}
+            {% with tag=message.tags %}
+            <div class="flash-msg flash-{{ tag }}">
+                <span class="flash-icon">
+                    {% if tag == 'error' %}&#9940;{% elif tag == 'warning' %}&#9888;{% elif tag == 'success' %}&#10004;{% else %}&#8505;{% endif %}
+                </span>
+                <span class="flash-text">
+                    <strong>
+                        {% if tag == 'error' %}Ошибка
+                        {% elif tag == 'warning' %}Предупреждение
+                        {% elif tag == 'success' %}Успешно
+                        {% else %}Информация{% endif %}:
+                    </strong>
+                    {{ message }}
+                </span>
+            </div>
+            {% endwith %}
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Контент страницы -->
+    <div class="main-content">
+        {% block content %}{% endblock %}
+    </div>
+
+    <!-- Подвал -->
+    <div class="footer">
+        &copy; 2026 ДЕМО СТРОЙ — Продажа строительных материалов
+    </div>
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

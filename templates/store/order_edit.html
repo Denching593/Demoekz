@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+
+{% block title %}Редактирование заказа #{{ order.id }} — ДЕМО СТРОЙ{% endblock %}
+
+{% block content %}
+<style>
+    .page-title {
+        font-size: 26px;
+        font-weight: bold;
+        color: #B8860B;
+        margin-bottom: 20px;
+        padding-bottom: 10px;
+        border-bottom: 2px solid #DAA520;
+    }
+
+    .form-box {
+        background-color: #FFFFFF;
+        border: 2px solid #DAA520;
+        border-radius: 8px;
+        padding: 30px 40px;
+        max-width: 520px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+    }
+
+    .form-group {
+        margin-bottom: 18px;
+    }
+
+    .form-group label {
+        display: block;
+        margin-bottom: 5px;
+        font-size: 14px;
+        color: #555;
+        font-weight: 600;
+    }
+
+    .form-group select,
+    .form-group input {
+        width: 100%;
+        padding: 8px 12px;
+        font-size: 14px;
+        font-family: 'Calibri', sans-serif;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        transition: border-color 0.2s;
+    }
+
+    .form-group select:focus,
+    .form-group input:focus {
+        border-color: #B8860B;
+        outline: none;
+    }
+
+    .field-hint {
+        font-size: 12px;
+        color: #888;
+        margin-top: 3px;
+    }
+
+    .order-info {
+        background-color: #FFF8DC;
+        border: 1px solid #DAA520;
+        border-radius: 4px;
+        padding: 12px 16px;
+        margin-bottom: 20px;
+        font-size: 14px;
+        color: #555;
+    }
+
+    .btn-submit {
+        padding: 10px 26px;
+        font-size: 15px;
+        background-color: #B8860B;
+        color: #FFFFFF;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-family: 'Calibri', sans-serif;
+        font-weight: 600;
+        transition: background-color 0.2s;
+    }
+
+    .btn-submit:hover { background-color: #A0720A; }
+
+    .btn-cancel {
+        display: inline-block;
+        margin-left: 12px;
+        padding: 10px 20px;
+        font-size: 14px;
+        color: #B8860B;
+        border: 1px solid #B8860B;
+        border-radius: 4px;
+        text-decoration: none;
+        transition: background-color 0.2s;
+    }
+
+    .btn-cancel:hover { background-color: #FFF8DC; }
+</style>
+
+<!-- Кнопка «Назад» к списку заказов -->
+<a href="/orders/" class="back-link">&#8592; Назад к заказам</a>
+
+<h1 class="page-title">Редактировать заказ #{{ order.id }}</h1>
+
+<!-- Информация о текущем заказе для контекста -->
+<div class="order-info">
+    <strong>Текущий заказ:</strong> {{ order.product.name }} (арт. {{ order.product.article }}) &mdash;
+    {{ order.quantity }} шт., от {{ order.order_date|date:"d.m.Y H:i" }}
+</div>
+
+<div class="form-box">
+    <form method="post" action="/orders/edit/{{ order.id }}/" id="orderForm">
+        {% csrf_token %}
+
+        <div class="form-group">
+            <label for="product_article">Товар <span style="color:#CC0000;">*</span></label>
+            <select name="product_article" id="product_article" required>
+                {% for p in products %}
+                <option value="{{ p.article }}"
+                    {% if p.article == order.product.article %}selected{% endif %}>
+                    {{ p.name }} (арт. {{ p.article }}) — {{ p.price|floatformat:2 }} &#8381;
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="quantity">Количество <span style="color:#CC0000;">*</span></label>
+            <input type="number" name="quantity" id="quantity"
+                   min="1" value="{{ order.quantity }}" required>
+            <div class="field-hint">Укажите положительное целое число (минимум 1).</div>
+        </div>
+
+        <div style="margin-top:20px; padding-top:15px; border-top:1px solid #eee;">
+            <button type="submit" class="btn-submit">&#10004; Сохранить изменения</button>
+            <a href="/orders/" class="btn-cancel">Отмена</a>
+        </div>
+    </form>
+</div>
+
+<script>
+    // Валидация формы редактирования заказа
+    document.getElementById('orderForm').addEventListener('submit', function(e) {
+        var qty = parseInt(document.getElementById('quantity').value);
+        if (isNaN(qty) || qty <= 0) {
+            e.preventDefault();
+            alert('Количество должно быть положительным целым числом (минимум 1).');
+            document.getElementById('quantity').focus();
+            return false;
+        }
+    });
+</script>
+{% endblock %}

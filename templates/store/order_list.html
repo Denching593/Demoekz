@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+
+{% block title %}Заказы — ДЕМО СТРОЙ{% endblock %}
+
+{% block content %}
+<style>
+    .page-title {
+        font-size: 26px;
+        font-weight: bold;
+        color: #B8860B;
+        margin-bottom: 20px;
+        padding-bottom: 10px;
+        border-bottom: 2px solid #DAA520;
+    }
+
+    .orders-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+    }
+
+    .orders-table thead th {
+        background-color: #DAA520;
+        color: #FFFFFF;
+        padding: 12px 10px;
+        text-align: left;
+        font-weight: bold;
+        font-size: 13px;
+        border: 1px solid #C8960E;
+    }
+
+    .orders-table tbody td {
+        padding: 10px;
+        border: 1px solid #ddd;
+        vertical-align: middle;
+    }
+
+    .orders-table tbody tr:hover {
+        background-color: #FFF8DC;
+    }
+
+    .table-wrapper {
+        max-height: 70vh;
+        overflow-y: auto;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+    }
+
+    .empty-msg {
+        text-align: center;
+        padding: 40px;
+        color: #999;
+        font-size: 16px;
+    }
+
+    .btn-action {
+        display: inline-block;
+        padding: 4px 12px;
+        font-size: 12px;
+        border-radius: 3px;
+        text-decoration: none;
+        margin-right: 4px;
+        border: none;
+        cursor: pointer;
+    }
+
+    .btn-edit { background-color: #B8860B; color: #fff; }
+    .btn-delete { background-color: #CC0000; color: #fff; }
+
+    .results-count {
+        font-size: 13px;
+        color: #888;
+        margin-bottom: 10px;
+    }
+</style>
+
+<!-- Кнопка «Назад» к списку товаров -->
+<a href="/products/" class="back-link">&#8592; Назад к товарам</a>
+
+<h1 class="page-title">Заказы</h1>
+
+<div class="results-count">
+    Всего заказов: {{ orders|length }}
+    {% if role_id == 2 %}(показаны ваши заказы){% endif %}
+</div>
+
+{% if orders %}
+<div class="table-wrapper">
+    <table class="orders-table">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Клиент</th>
+                <th>Товар</th>
+                <th>Артикул</th>
+                <th>Количество</th>
+                <th>Дата заказа</th>
+                {% if role_id == 1 %}
+                <th>Действия</th>
+                {% endif %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for order in orders %}
+            <tr>
+                <td>{{ order.id }}</td>
+                <td>{{ order.user.full_name }}</td>
+                <td>{{ order.product.name }}</td>
+                <td>{{ order.product.article }}</td>
+                <td>{{ order.quantity }}</td>
+                <td>{{ order.order_date|date:"d.m.Y H:i" }}</td>
+                {% if role_id == 1 %}
+                <td>
+                    <a href="/orders/edit/{{ order.id }}/" class="btn-action btn-edit">Изменить</a>
+                    <a href="/orders/delete/{{ order.id }}/"
+                       class="btn-action btn-delete"
+                       onclick="return confirm('Вы уверены, что хотите удалить заказ #{{ order.id }}?\n\nЭто действие необратимо.');">
+                        Удалить
+                    </a>
+                </td>
+                {% endif %}
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="empty-msg">
+    Заказы отсутствуют.
+    {% if role_id == 1 %}
+    <br><a href="/orders/create/" style="color:#B8860B;">Создать первый заказ</a>
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}

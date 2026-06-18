@@ -1,0 +1,246 @@
+{% extends "base.html" %}
+
+{% block title %}Создание заказа — ДЕМО СТРОЙ{% endblock %}
+
+{% block content %}
+<style>
+    .page-title {
+        font-size: 26px;
+        font-weight: bold;
+        color: #B8860B;
+        margin-bottom: 20px;
+        padding-bottom: 10px;
+        border-bottom: 2px solid #DAA520;
+    }
+
+    .form-box {
+        background-color: #FFFFFF;
+        border: 2px solid #DAA520;
+        border-radius: 8px;
+        padding: 30px 40px;
+        max-width: 600px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+    }
+
+    .form-group {
+        margin-bottom: 18px;
+    }
+
+    .form-group label {
+        display: block;
+        margin-bottom: 5px;
+        font-size: 14px;
+        color: #555;
+        font-weight: 600;
+    }
+
+    .form-group select,
+    .form-group input,
+    .form-group textarea {
+        width: 100%;
+        padding: 8px 12px;
+        font-size: 14px;
+        font-family: 'Calibri', sans-serif;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        transition: border-color 0.2s;
+    }
+
+    .form-group select:focus,
+    .form-group input:focus,
+    .form-group textarea:focus {
+        border-color: #B8860B;
+        outline: none;
+    }
+
+    .form-group input[readonly] {
+        background-color: #F5F5F5;
+        color: #888;
+    }
+
+    .field-hint {
+        font-size: 12px;
+        color: #888;
+        margin-top: 3px;
+    }
+
+    .form-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+    }
+
+    .btn-submit {
+        padding: 10px 26px;
+        font-size: 15px;
+        background-color: #B8860B;
+        color: #FFFFFF;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-family: 'Calibri', sans-serif;
+        font-weight: 600;
+        transition: background-color 0.2s;
+    }
+
+    .btn-submit:hover { background-color: #A0720A; }
+
+    .btn-cancel {
+        display: inline-block;
+        margin-left: 12px;
+        padding: 10px 20px;
+        font-size: 14px;
+        color: #B8860B;
+        border: 1px solid #B8860B;
+        border-radius: 4px;
+        text-decoration: none;
+        transition: background-color 0.2s;
+    }
+
+    .btn-cancel:hover { background-color: #FFF8DC; }
+</style>
+
+<!-- Кнопка «Назад» -->
+<a href="/orders/" class="back-link">&#8592; Назад к заказам</a>
+
+<h1 class="page-title">Создать заказ</h1>
+
+<div class="form-box">
+    <form method="post" action="/orders/create/" id="orderForm">
+        {% csrf_token %}
+
+        <!-- Товар (выпадающий список) -->
+        <div class="form-group">
+            <label for="product_article">Товар <span style="color:#CC0000;">*</span></label>
+            <select name="product_article" id="product_article" required onchange="updateArticle()">
+                <option value="">— Выберите товар —</option>
+                {% for p in products %}
+                <option value="{{ p.article }}" data-name="{{ p.name }}">
+                    {{ p.name }} (арт. {{ p.article }}) — {{ p.price|floatformat:2 }} &#8381;
+                    {% if p.quantity == 0 %}[Нет в наличии]{% endif %}
+                </option>
+                {% endfor %}
+            </select>
+            <div class="field-hint">Выберите товар из списка. Товары без остатка помечены.</div>
+        </div>
+
+        <!-- Клиент (выпадающий список) -->
+        <div class="form-group">
+            <label for="client">Клиент <span style="color:#CC0000;">*</span></label>
+            <select name="client_id" id="client" required>
+                <option value="">— Выберите клиента —</option>
+                {% for u in users %}
+                <option value="{{ u.id }}">
+                    {{ u.full_name }} ({{ u.login }})
+                </option>
+                {% endfor %}
+            </select>
+            <div class="field-hint">Выберите клиента, на которого оформляется заказ.</div>
+        </div>
+
+        <!-- Артикул (автоматически заполняется при выборе товара) -->
+        <div class="form-group">
+            <label for="article">Артикул</label>
+            <input type="text" id="article" readonly placeholder="Заполнится автоматически">
+            <div class="field-hint">Артикул выбранного товара (только для чтения).</div>
+        </div>
+
+        <div class="form-row">
+            <!-- Количество -->
+            <div class="form-group">
+                <label for="quantity">Количество <span style="color:#CC0000;">*</span></label>
+                <input type="number" name="quantity" id="quantity"
+                       min="1" value="1" required>
+                <div class="field-hint">Положительное целое число (минимум 1).</div>
+            </div>
+
+            <!-- Статус заказа (выпадающий список) -->
+            <div class="form-group">
+                <label for="status">Статус заказа <span style="color:#CC0000;">*</span></label>
+                <select name="status" id="status" required>
+                    <option value="new">Новый</option>
+                    <option value="processing">В обработке</option>
+                    <option value="shipped">Отправлен</option>
+                    <option value="delivered">Доставлен</option>
+                    <option value="completed">Выполнен</option>
+                    <option value="cancelled">Отменён</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Адрес пункта выдачи -->
+        <div class="form-group">
+            <label for="pickup_address">Адрес пункта выдачи</label>
+            <textarea name="pickup_address" id="pickup_address" rows="2"
+                      placeholder="г. Москва, ул. Примерная, д. 1"></textarea>
+            <div class="field-hint">Укажите полный адрес пункта выдачи заказа.</div>
+        </div>
+
+        <div class="form-row">
+            <!-- Дата заказа (автоматически — текущая дата) -->
+            <div class="form-group">
+                <label for="order_date">Дата заказа</label>
+                <input type="datetime-local" id="order_date" readonly
+                       value="{{ current_datetime }}">
+                <div class="field-hint">Устанавливается автоматически (текущая дата и время).</div>
+            </div>
+
+            <!-- Дата выдачи -->
+            <div class="form-group">
+                <label for="delivery_date">Дата выдачи</label>
+                <input type="datetime-local" name="delivery_date" id="delivery_date">
+                <div class="field-hint">Планируемая дата выдачи заказа (необязательно).</div>
+            </div>
+        </div>
+
+        <div style="margin-top:20px; padding-top:15px; border-top:1px solid #eee;">
+            <button type="submit" class="btn-submit">&#10010; Создать заказ</button>
+            <a href="/orders/" class="btn-cancel">Отмена</a>
+        </div>
+    </form>
+</div>
+
+<script>
+    // Обновление поля «Артикул» при выборе товара
+    function updateArticle() {
+        var select = document.getElementById('product_article');
+        var articleField = document.getElementById('article');
+        articleField.value = select.value || '';
+    }
+
+    // Установка текущей даты и времени в поле «Дата заказа»
+    (function() {
+        var now = new Date();
+        var pad = function(n) { return n < 10 ? '0' + n : n; };
+        var formatted = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' +
+                        pad(now.getDate()) + 'T' + pad(now.getHours()) + ':' +
+                        pad(now.getMinutes());
+        document.getElementById('order_date').value = formatted;
+    })();
+
+    // Валидация формы заказа перед отправкой
+    document.getElementById('orderForm').addEventListener('submit', function(e) {
+        var product = document.getElementById('product_article').value;
+        var client = document.getElementById('client').value;
+        var qty = parseInt(document.getElementById('quantity').value);
+
+        if (!product) {
+            e.preventDefault();
+            alert('Выберите товар из списка.');
+            return false;
+        }
+        if (!client) {
+            e.preventDefault();
+            alert('Выберите клиента из списка.');
+            document.getElementById('client').focus();
+            return false;
+        }
+        if (isNaN(qty) || qty <= 0) {
+            e.preventDefault();
+            alert('Количество должно быть положительным целым числом (минимум 1).');
+            document.getElementById('quantity').focus();
+            return false;
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,451 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>{% if is_edit %}Редактирование товара — {% else %}Добавление товара — {% endif %}ДЕМО СТРОЙ</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Calibri', 'Segoe UI', sans-serif;
+            background-color: #FAFAFA;
+            color: #333;
+            padding: 20px;
+        }
+
+        /* ── Заголовок окна-формы ── */
+        .form-title {
+            font-size: 22px;
+            font-weight: bold;
+            color: #B8860B;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #DAA520;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        /* ── Сообщения (ошибка / успех / предупреждение) ── */
+        .flash-msg {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 10px 14px;
+            border-radius: 5px;
+            margin-bottom: 12px;
+            font-size: 14px;
+            line-height: 1.5;
+            border-left: 5px solid;
+        }
+
+        .flash-msg .flash-icon { font-size: 20px; flex-shrink: 0; }
+
+        .flash-error {
+            background-color: #FDE8E8;
+            color: #7B1F1F;
+            border-color: #CC0000;
+        }
+
+        .flash-warning {
+            background-color: #FFF4E0;
+            color: #6B4000;
+            border-color: #E6A800;
+        }
+
+        .flash-success {
+            background-color: #E8F8E8;
+            color: #1A5C1A;
+            border-color: #28A745;
+        }
+
+        .flash-info {
+            background-color: #E8F0FE;
+            color: #0D4070;
+            border-color: #0066CC;
+        }
+
+        /* ── Сетка формы ── */
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+
+        .form-group {
+            margin-bottom: 14px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 4px;
+            font-size: 13px;
+            color: #555;
+            font-weight: 600;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 7px 11px;
+            font-size: 14px;
+            font-family: 'Calibri', sans-serif;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            transition: border-color 0.2s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            border-color: #B8860B;
+            outline: none;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 60px;
+        }
+
+        .form-group input[readonly] {
+            background-color: #F5F5F5;
+            color: #888;
+            cursor: not-allowed;
+        }
+
+        /* Подсказка под полем */
+        .field-hint {
+            font-size: 11px;
+            color: #888;
+            margin-top: 2px;
+        }
+
+        .field-error {
+            font-size: 12px;
+            color: #CC0000;
+            margin-top: 2px;
+        }
+
+        /* ── Превью фото ── */
+        .photo-section {
+            display: flex;
+            gap: 15px;
+            align-items: flex-start;
+            margin-bottom: 14px;
+        }
+
+        .photo-preview {
+            width: 150px;
+            height: 100px;
+            object-fit: cover;
+            border-radius: 4px;
+            border: 1px solid #ddd;
+            background-color: #F5F5F5;
+        }
+
+        .photo-upload-area {
+            flex: 1;
+        }
+
+        .photo-upload-area input[type="file"] {
+            font-size: 13px;
+            margin-top: 5px;
+        }
+
+        /* ── Кнопки ── */
+        .form-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 1px solid #ddd;
+        }
+
+        .btn-submit {
+            padding: 9px 26px;
+            font-size: 15px;
+            background-color: #B8860B;
+            color: #FFFFFF;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-family: 'Calibri', sans-serif;
+            font-weight: 600;
+            transition: background-color 0.2s;
+        }
+
+        .btn-submit:hover {
+            background-color: #A0720A;
+        }
+
+        .btn-cancel {
+            padding: 9px 20px;
+            font-size: 14px;
+            color: #B8860B;
+            border: 1px solid #B8860B;
+            border-radius: 4px;
+            text-decoration: none;
+            cursor: pointer;
+            background: transparent;
+            font-family: 'Calibri', sans-serif;
+            transition: background-color 0.2s;
+        }
+
+        .btn-cancel:hover {
+            background-color: #FFF8DC;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Заголовок формы -->
+    <div class="form-title">
+        <span>{% if is_edit %}Редактирование товара{% else %}Добавление товара{% endif %}</span>
+        <button class="btn-cancel" onclick="window.close()" style="font-size:13px; padding:5px 14px;">&#10005; Закрыть</button>
+    </div>
+
+    <!-- Сообщения -->
+    {% if messages %}
+        {% for message in messages %}
+            {% with tag=message.tags %}
+            <div class="flash-msg flash-{{ tag }}">
+                <span class="flash-icon">
+                    {% if tag == 'error' %}&#9940;{% elif tag == 'warning' %}&#9888;{% elif tag == 'success' %}&#10004;{% else %}&#8505;{% endif %}
+                </span>
+                <span>
+                    <strong>
+                        {% if tag == 'error' %}Ошибка
+                        {% elif tag == 'warning' %}Предупреждение
+                        {% elif tag == 'success' %}Успешно
+                        {% else %}Информация{% endif %}:
+                    </strong>
+                    {{ message }}
+                </span>
+            </div>
+            {% endwith %}
+        {% endfor %}
+    {% endif %}
+
+    <!--
+        Форма добавления / редактирования товара.
+        При is_edit=False: артикул генерируется автоматически (ID = max + 1).
+        При is_edit=True: артикул доступен только для чтения.
+    -->
+    <form method="post"
+          id="productForm"
+          enctype="multipart/form-data"
+          action="{% if is_edit %}/products/edit/{{ product.article }}/{% else %}/products/create/{% endif %}">
+
+        {% csrf_token %}
+
+        <!-- Артикул (ID товара) -->
+        <div class="form-group">
+            <label for="article">Артикул (ID)</label>
+            {% if is_edit %}
+                <!-- При редактировании ID доступен только для чтения -->
+                <input type="text" id="article" name="article" value="{{ product.article }}" readonly>
+                <div class="field-hint">Артикул нельзя изменить при редактировании.</div>
+            {% else %}
+                <!-- При добавлении ID вычисляется автоматически -->
+                <input type="text" id="article" name="article" value="{{ next_article }}" readonly>
+                <div class="field-hint">Артикул сгенерирован автоматически (следующий свободный ID).</div>
+            {% endif %}
+        </div>
+
+        <!-- Фото товара с превью и загрузкой -->
+        <div class="photo-section">
+            <div>
+                <label style="font-size:13px; color:#555; font-weight:600; display:block; margin-bottom:4px;">Фото товара</label>
+                {% if is_edit and product.photo %}
+                    <img id="photoPreview"
+                         src="/static/uploads/{{ product.photo }}"
+                         alt="Фото товара"
+                         class="photo-preview"
+                         onerror="this.src='/static/picture.png';">
+                {% else %}
+                    <!-- Картинка-заглушка из ресурсов при отсутствии фото -->
+                    <img id="photoPreview"
+                         src="/static/picture.png"
+                         alt="Нет фото"
+                         class="photo-preview">
+                {% endif %}
+            </div>
+            <div class="photo-upload-area">
+                <label style="font-size:13px; color:#555; font-weight:600; display:block; margin-bottom:4px;">
+                    {% if is_edit and product.photo %}Заменить фото{% else %}Загрузить фото{% endif %}
+                </label>
+                <input type="file"
+                       name="photo"
+                       id="photoInput"
+                       accept="image/*"
+                       onchange="previewPhoto(this)">
+                <div class="field-hint">
+                    Изображение будет автоматически уменьшено до 300&times;200 пикселей.
+                    {% if is_edit and product.photo %}Старое фото будет удалено.{% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Наименование -->
+        <div class="form-group">
+            <label for="name">Наименование <span style="color:#CC0000;">*</span></label>
+            <input type="text" id="name" name="name"
+                   value="{% if is_edit %}{{ product.name }}{% endif %}"
+                   required placeholder="Введите название товара">
+        </div>
+
+        <!-- Категория и Производитель -->
+        <div class="form-row">
+            <div class="form-group">
+                <label for="category">Категория <span style="color:#CC0000;">*</span></label>
+                <select id="category" name="category" required>
+                    <option value="">— Выберите категорию —</option>
+                    {% for cat in categories %}
+                    <option value="{{ cat.id }}"
+                        {% if is_edit and product.category_id == cat.id %}selected{% endif %}>
+                        {{ cat.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="manufacturer">Производитель <span style="color:#CC0000;">*</span></label>
+                <select id="manufacturer" name="manufacturer" required>
+                    <option value="">— Выберите производителя —</option>
+                    {% for m in manufacturers %}
+                    <option value="{{ m.id }}"
+                        {% if is_edit and product.manufacturer_id == m.id %}selected{% endif %}>
+                        {{ m.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <!-- Поставщик и Единица измерения -->
+        <div class="form-row">
+            <div class="form-group">
+                <label for="supplier">Поставщик <span style="color:#CC0000;">*</span></label>
+                <select id="supplier" name="supplier" required>
+                    <option value="">— Выберите поставщика —</option>
+                    {% for s in suppliers %}
+                    <option value="{{ s.id }}"
+                        {% if is_edit and product.supplier_id == s.id %}selected{% endif %}>
+                        {{ s.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="number_measure">Количество штук</label>
+                <input type="text" id="number_measure" name="number_measure"
+                       value="{% if is_edit %}{{ product.number_measure }}{% else %}шт.{% endif %}"
+                       placeholder="шт.">
+            </div>
+        </div>
+
+        <!-- Цена и Скидка -->
+        <div class="form-row">
+            <div class="form-group">
+                <label for="price">Цена (&#8381;) <span style="color:#CC0000;">*</span></label>
+                <input type="number" id="price" name="price"
+                       step="0.01" min="0"
+                       value="{% if is_edit %}{{ product.price }}{% else %}{% endif %}"
+                       required placeholder="0.00">
+                <div class="field-hint">Может включать сотые части (например, 150.50). Не может быть отрицательной.</div>
+            </div>
+            <div class="form-group">
+                <label for="discount">Скидка (%)</label>
+                <input type="number" id="discount" name="discount"
+                       step="0.01" min="0" max="100"
+                       value="{% if is_edit %}{{ product.discount }}{% else %}0{% endif %}"
+                       placeholder="0">
+                <div class="field-hint">От 0 до 100%. Например, 12.5 &mdash; скидка 12.5%.</div>
+            </div>
+        </div>
+
+        <!-- Количество на складе -->
+        <div class="form-group" style="max-width:50%;">
+            <label for="quantity">Количество на складе</label>
+            <input type="number" id="quantity" name="quantity"
+                   min="0"
+                   value="{% if is_edit %}{{ product.quantity }}{% else %}0{% endif %}"
+                   placeholder="0">
+            <div class="field-hint">Целое неотрицательное число (0 &mdash; нет в наличии).</div>
+        </div>
+
+        <!-- Описание -->
+        <div class="form-group">
+            <label for="description">Описание</label>
+            <textarea id="description" name="description"
+                      placeholder="Краткое описание товара...">{% if is_edit %}{{ product.description }}{% endif %}</textarea>
+        </div>
+
+        <!-- Кнопки -->
+        <div class="form-actions">
+            <button type="submit" class="btn-submit">
+                {% if is_edit %}&#10004; Сохранить изменения{% else %}&#10010; Добавить товар{% endif %}
+            </button>
+            <button type="button" class="btn-cancel" onclick="window.close()">Отмена</button>
+        </div>
+    </form>
+
+    <script>
+        // Превью выбранного фото перед отправкой формы
+        function previewPhoto(input) {
+            if (input.files && input.files[0]) {
+                var reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById('photoPreview').src = e.target.result;
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        // Валидация формы перед отправкой: проверка обязательных полей
+        document.getElementById('productForm').addEventListener('submit', function(e) {
+            var name = document.getElementById('name').value.trim();
+            var price = parseFloat(document.getElementById('price').value);
+            var quantity = parseInt(document.getElementById('quantity').value);
+
+            if (!name) {
+                e.preventDefault();
+                alert('Заполните наименование товара.');
+                document.getElementById('name').focus();
+                return false;
+            }
+            if (isNaN(price) || price < 0) {
+                e.preventDefault();
+                alert('Цена не может быть отрицательной. Введите корректное значение.');
+                document.getElementById('price').focus();
+                return false;
+            }
+            if (isNaN(quantity) || quantity < 0) {
+                e.preventDefault();
+                alert('Количество не может быть отрицательным. Введите 0 или положительное число.');
+                document.getElementById('quantity').focus();
+                return false;
+            }
+        });
+
+        /*
+            Автоматическое закрытие popup-окна после успешного сохранения.
+            Сервер передаёт saved=True, и скрипт:
+            1. Обновляет родительское окно (список товаров)
+            2. Закрывает текущее окно через 1.2 сек,
+               чтобы пользователь успел прочитать сообщение об успехе
+        */
+        {% if saved %}
+        setTimeout(function() {
+            if (window.opener && !window.opener.closed) {
+                window.opener.location.reload();
+            }
+            window.close();
+        }, 1200);
+        {% endif %}
+    </script>
+
+</body>
+</html>
